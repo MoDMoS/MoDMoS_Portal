@@ -1,6 +1,6 @@
 # MoDMoS Ecosystem — สรุปโครงสร้างทุก Repo
 
-อัปเดต: 2026-08-28
+อัปเดต: 2026-09-06
 
 เอกสารนี้เป็น **แผนที่ระบบรวม** ของโปรเจกต์ MoDMoS ทั้ง 4 repo  
 รายละเอียดเชิงลึกอยู่ที่ docs ในแต่ละ repo (ดูลิงก์ท้ายเอกสาร)
@@ -38,12 +38,12 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 ## 1) MoDMoS_Portal
 
-**ทำอะไร:** หน้าแรก + ออก JWT cookie + Admin (users/roles/permissions รวมสร้างผู้ใช้ด้วย username) + หน้า Discord status + ตัวเลือกดู DB ข้ามบริการ
+**ทำอะไร:** หน้าแรก + ออก JWT cookie + Admin (users/roles/permissions รวมสร้างผู้ใช้ด้วย username) + หน้า Discord status + ตัวเลือกดู DB ข้ามบริการ + SQL console (admin)
 
 | ชั้น | Stack |
 |------|--------|
 | UI | Vite, React, React Router (`src/`) |
-| API | NestJS (`api/`) — auth, admin, rbac, db-viewer |
+| API | NestJS (`api/`) — auth, admin, rbac, db-viewer (browse + SQL execute + SqlQueryLog audit) |
 | DB | PostgreSQL (Prisma) |
 
 **โฟลเดอร์สำคัญ:** `src/` · `api/src/` · `api/prisma/` · `deploy/nginx-portal.conf` · `scripts/deploy-all.sh`

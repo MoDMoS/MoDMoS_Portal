@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { existsSync } from 'node:fs';
 import { Pool } from 'pg';
+import { PrismaService } from '../prisma/prisma.service';
 
 const DB_SOURCES = [
   { id: 'portal', name: 'Portal Auth', envKey: 'DATABASE_URL' },
@@ -49,15 +50,83 @@ export type DatabaseRows = {
   total: number | null;
 };
 
+export type SqlClassification = 'read' | 'write' | 'destructive';
+
+export type SqlQueryResult = {
+  classification: SqlClassification;
+  command: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  truncated: boolean;
+  durationMs: number;
+};
+
+export type ExecuteSqlInput = {
+  sql: string;
+  acknowledged?: boolean;
+  confirmToken?: string | null;
+  userId: string;
+};
+
 const MAX_LIMIT = 100;
 const DEFAULT_LIMIT = 50;
 const QUERY_TIMEOUT_MS = 8000;
+const SQL_CONSOLE_TIMEOUT_MS = 15_000;
+const MAX_SQL_CHARS = 50_000;
+const MAX_RESULT_ROWS = 500;
+
+const READ_KEYWORDS = new Set([
+  'SELECT',
+  'SHOW',
+  'EXPLAIN',
+  'VALUES',
+  'TABLE',
+]);
+
+const DESTRUCTIVE_KEYWORDS = new Set([
+  'DROP',
+  'TRUNCATE',
+  'DELETE',
+  'ALTER',
+]);
+
+const WRITE_KEYWORDS = new Set([
+  'INSERT',
+  'UPDATE',
+  'CREATE',
+  'GRANT',
+  'REVOKE',
+  'COPY',
+  'VACUUM',
+  'REINDEX',
+  'CLUSTER',
+  'COMMENT',
+  'ANALYZE',
+  'REFRESH',
+  'CALL',
+  'DO',
+  'SET',
+  'RESET',
+  'DISCARD',
+  'LOCK',
+  'NOTIFY',
+  'LISTEN',
+  'UNLISTEN',
+  'PREPARE',
+  'EXECUTE',
+  'DEALLOCATE',
+  'MERGE',
+]);
 
 @Injectable()
 export class DbViewerService implements OnModuleDestroy {
   private readonly pools = new Map<DatabaseId, Pool>();
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   onModuleDestroy() {
     for (const pool of this.pools.values()) {
@@ -304,5 +373,217 @@ export class DbViewerService implements OnModuleDestroy {
       }));
     }
     return value;
+  }
+
+  private stripSqlComments(sql: string) {
+    return sql
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/--[^\n]*/g, ' ');
+  }
+
+  private normalizeSingleStatement(sqlRaw: string): string {
+    if (typeof sqlRaw !== 'string') {
+      throw new BadRequestException('SQL is required');
+    }
+    const trimmed = sqlRaw.trim();
+    if (!trimmed) {
+      throw new BadRequestException('SQL is required');
+    }
+    if (trimmed.length > MAX_SQL_CHARS) {
+      throw new BadRequestException(`SQL exceeds ${MAX_SQL_CHARS} characters`);
+    }
+
+    const withoutComments = this.stripSqlComments(trimmed).trim();
+    if (!withoutComments) {
+      throw new BadRequestException('SQL is required');
+    }
+
+    const withoutTrailingSemi = withoutComments.replace(/;+\s*$/, '');
+    if (withoutTrailingSemi.includes(';')) {
+      throw new BadRequestException('Only one SQL statement is allowed');
+    }
+    return withoutTrailingSemi.trim();
+  }
+
+  classifySql(sql: string): SqlClassification {
+    const normalized = this.normalizeSingleStatement(sql).replace(/^\(+/, '').trim();
+    const match = normalized.match(/^([A-Za-z]+)/);
+    const first = match?.[1]?.toUpperCase();
+    if (!first) {
+      throw new BadRequestException('Unable to classify SQL');
+    }
+
+    if (first === 'WITH') {
+      if (/\b(DROP|TRUNCATE|DELETE|ALTER)\b/i.test(normalized)) {
+        return 'destructive';
+      }
+      if (
+        /\b(INSERT|UPDATE|CREATE|GRANT|REVOKE|COPY|VACUUM|MERGE)\b/i.test(
+          normalized,
+        )
+      ) {
+        return 'write';
+      }
+      return 'read';
+    }
+
+    if (READ_KEYWORDS.has(first)) return 'read';
+    if (DESTRUCTIVE_KEYWORDS.has(first)) return 'destructive';
+    if (first === 'VACUUM' && /\bFULL\b/i.test(normalized)) {
+      return 'destructive';
+    }
+    if (WRITE_KEYWORDS.has(first)) return 'write';
+    return 'destructive';
+  }
+
+  private assertConfirmations(
+    id: DatabaseId,
+    classification: SqlClassification,
+    input: Pick<ExecuteSqlInput, 'acknowledged' | 'confirmToken'>,
+  ) {
+    if (classification === 'read') return;
+
+    if (classification === 'write') {
+      if (!input.acknowledged) {
+        throw new BadRequestException(
+          'Non-SELECT statements require acknowledged=true',
+        );
+      }
+      return;
+    }
+
+    const token = input.confirmToken?.trim() ?? '';
+    if (token !== 'CONFIRM' && token !== id) {
+      throw new BadRequestException(
+        `Destructive SQL requires confirmToken "CONFIRM" or "${id}"`,
+      );
+    }
+  }
+
+  private async withWritableClient<T>(
+    id: DatabaseId,
+    run: (client: import('pg').PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const pool = this.getPool(id);
+    if (!pool) {
+      throw new NotFoundException('Database is not configured');
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query(`SET statement_timeout = ${SQL_CONSOLE_TIMEOUT_MS}`);
+      return await run(client);
+    } finally {
+      await client.query('RESET statement_timeout').catch(() => undefined);
+      client.release();
+    }
+  }
+
+  private async writeAuditLog(entry: {
+    userId: string;
+    databaseId: string;
+    sql: string;
+    classification: SqlClassification;
+    success: boolean;
+    errorMessage?: string | null;
+    rowCount?: number | null;
+    durationMs: number;
+  }) {
+    try {
+      await this.prisma.sqlQueryLog.create({
+        data: {
+          userId: entry.userId,
+          databaseId: entry.databaseId,
+          sql: entry.sql,
+          classification: entry.classification,
+          success: entry.success,
+          errorMessage: entry.errorMessage ?? null,
+          rowCount: entry.rowCount ?? null,
+          durationMs: entry.durationMs,
+        },
+      });
+    } catch {
+      // Audit failure must not hide the original SQL result/error.
+    }
+  }
+
+  async executeQuery(
+    idRaw: string,
+    input: ExecuteSqlInput,
+  ): Promise<SqlQueryResult> {
+    const id = this.assertDatabaseId(idRaw);
+    const sql = this.normalizeSingleStatement(input.sql);
+    const classification = this.classifySql(sql);
+    this.assertConfirmations(id, classification, input);
+
+    const started = Date.now();
+    try {
+      const result = await this.withWritableClient(id, async (client) => {
+        const queryResult = await client.query(sql);
+        const command = queryResult.command || classification.toUpperCase();
+        const hasRows = Array.isArray(queryResult.rows) && queryResult.fields?.length;
+
+        if (hasRows) {
+          const truncated = queryResult.rows.length > MAX_RESULT_ROWS;
+          const sliced = truncated
+            ? queryResult.rows.slice(0, MAX_RESULT_ROWS)
+            : queryResult.rows;
+          return {
+            classification,
+            command,
+            columns: queryResult.fields.map((field) => field.name),
+            rows: sliced.map((row) =>
+              this.serializeRow(row as Record<string, unknown>),
+            ),
+            rowCount: queryResult.rowCount ?? sliced.length,
+            truncated,
+            durationMs: 0,
+          } satisfies SqlQueryResult;
+        }
+
+        return {
+          classification,
+          command,
+          columns: [],
+          rows: [],
+          rowCount: queryResult.rowCount ?? 0,
+          truncated: false,
+          durationMs: 0,
+        } satisfies SqlQueryResult;
+      });
+
+      const durationMs = Date.now() - started;
+      const payload = { ...result, durationMs };
+      await this.writeAuditLog({
+        userId: input.userId,
+        databaseId: id,
+        sql,
+        classification,
+        success: true,
+        rowCount: payload.rowCount,
+        durationMs,
+      });
+      return payload;
+    } catch (error) {
+      const durationMs = Date.now() - started;
+      const message =
+        error instanceof Error ? error.message : 'Query execution failed';
+      await this.writeAuditLog({
+        userId: input.userId,
+        databaseId: id,
+        sql,
+        classification,
+        success: false,
+        errorMessage: message.slice(0, 2000),
+        durationMs,
+      });
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+      throw new BadRequestException(message);
+    }
   }
 }

@@ -55,6 +55,16 @@ export type AdminDatabaseRows = {
   total: number | null;
 };
 
+export type AdminSqlQueryResult = {
+  classification: 'read' | 'write' | 'destructive';
+  command: string;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  truncated: boolean;
+  durationMs: number;
+};
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
     credentials: 'include',
