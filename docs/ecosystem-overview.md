@@ -1,6 +1,6 @@
 # MoDMoS Ecosystem — สรุปโครงสร้างทุก Repo
 
-อัปเดต: 2026-09-06
+อัปเดต: 2026-12-08
 
 เอกสารนี้เป็น **แผนที่ระบบรวม** ของโปรเจกต์ MoDMoS ทั้ง 4 repo  
 รายละเอียดเชิงลึกอยู่ที่ docs ในแต่ละ repo (ดูลิงก์ท้ายเอกสาร)
@@ -14,7 +14,7 @@ Browser
   └─ nginx :80 (MoDMoS_Portal/deploy/nginx-portal.conf)
        ├─ /                 → Portal SPA + Auth API :3001
        ├─ /Investment/ + /api/ (ledger) → Investment :8080
-       ├─ /gold/ + /market|indicator|strategy|risk|execution|… → Gold :3002
+       ├─ /gold/ + /market|…|settings|analyst|mcp → Gold :3002
        └─ /discord-api/     → Discord bot Express :3000
 
 SSO: cookie access_token ← ออกโดย Portal Auth เท่านั้น

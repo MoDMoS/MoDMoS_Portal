@@ -13,7 +13,7 @@ Portal API (Postgres) ออก JWT — Investment และ Gold แค่ veri
 | `/Investment/` | Investment Docker (`127.0.0.1:8080`) |
 | `/api/` (ledger) | Investment API ผ่าน Docker `:8080` |
 | `/gold/` | Gold Agent static |
-| `/market` `/indicator` `/strategy` | Gold API `127.0.0.1:3002` |
+| `/market` … `/settings` `/analyst` `/mcp` | Gold API `127.0.0.1:3002` |
 | `/discord` | Portal UI — สถานะ Discord Bot |
 | `/discord-api/` | Discord bot Express `127.0.0.1:3000` |
 | Postgres Portal Auth | `127.0.0.1:5433` |
