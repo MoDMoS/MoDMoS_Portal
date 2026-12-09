@@ -76,7 +76,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 ## 3) Gold_agent
 
-**ทำอะไร:** pipeline เทรดทอง — Capital → เทียน/อินดิเคเตอร์ → strategy registry → risk ต่อ user → paper หรือ Capital demo · backtest + gate · หน้า Trade/Backtest/Simulator/สรุปรายวัน/Summary/Settings
+**ทำอะไร:** pipeline เทรดทอง **Analyst-only** — Capital → เทียน → SMC analyst → risk ต่อ user → paper หรือ Capital demo · Simulator · หน้า Trade/Simulator/สรุปรายวัน/Summary/Settings (STRATEGY/Backtest ลบแล้ว)
 
 | ชั้น | Stack |
 |------|--------|
@@ -84,9 +84,9 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 | API | NestJS + Schedule + Prisma (`api/`) |
 | DB | PostgreSQL |
 
-**โมดูลหลัก:** `market` · `indicator` · `strategy` · `risk` · `execution` · `backtest` · `portfolio` · `settings`
+**โมดูลหลัก:** `market` · `indicator` · `analyst` · `risk` · `execution` · `simulator` · `portfolio` · `settings`
 
-**โมเดลหลัก:** `MarketCandle` · `TradeSignal` · `TradePosition` · `BrokerAccount` · `UserSetting` · `AppSetting`
+**โมเดลหลัก:** `MarketCandle` · `AnalystDecision` · `TradePosition` · `BrokerAccount` · `UserSetting` · `AppSetting`
 
 **SSO:** JwtCookieGuard ทั้งระบบ + `service:gold-agent`  
 **Capital:** credentials ต่อ user ใน Settings (รหัสผ่านเข้ารหัส) · live host ยังบล็อกใน UI
