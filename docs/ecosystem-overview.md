@@ -1,6 +1,6 @@
 # MoDMoS Ecosystem — สรุปโครงสร้างทุก Repo
 
-อัปเดต: 2026-12-08
+อัปเดต: 2026-12-09
 
 เอกสารนี้เป็น **แผนที่ระบบรวม** ของโปรเจกต์ MoDMoS ทั้ง 4 repo  
 รายละเอียดเชิงลึกอยู่ที่ docs ในแต่ละ repo (ดูลิงก์ท้ายเอกสาร)
@@ -76,7 +76,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 ## 3) Gold_agent
 
-**ทำอะไร:** pipeline เทรดทอง — Capital → เทียน/อินดิเคเตอร์ → strategy registry → risk ต่อ user → paper หรือ Capital demo · backtest + gate · หน้า Trade/Backtest/Summary/Settings
+**ทำอะไร:** pipeline เทรดทอง — Capital → เทียน/อินดิเคเตอร์ → strategy registry → risk ต่อ user → paper หรือ Capital demo · backtest + gate · หน้า Trade/Backtest/Simulator/สรุปรายวัน/Summary/Settings
 
 | ชั้น | Stack |
 |------|--------|
