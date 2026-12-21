@@ -138,12 +138,7 @@ deploy-modmos investment      # เฉพาะ Investment (docker)
 deploy-modmos gold            # เฉพาะ Gold
 deploy-modmos discord         # เฉพาะ Discord bot (git pull + slash commands + pm2 restart)
 deploy-modmos tripplanner     # TripPlanner API (pm2) + static `/trip/`
-deploy-modmos car2u           # Car2U ที่ /root/Car2U_Service (git pull + build + pm2 restart)
 ```
-
-> **Car2U:** โปรเจกต์อยู่ที่ `/root/Car2U_Service` แต่ `deploy-modmos` รันด้วย user `deploy`  
-> สคริปต์จะใช้ `sudo -n` ทำงานใน `/root` + restart PM2 ของ root ให้  
-> ต้องมี passwordless sudo สำหรับคำสั่งที่เกี่ยวข้อง (ดูด้านล่าง)
 
 สคริปต์อยู่ที่ `MoDMoS_Portal/scripts/deploy-all.sh`  
 ถ้าโฟลเดอร์ไม่ใช่ชื่อด้านล่าง ตั้ง env ก่อนรัน:
@@ -154,11 +149,8 @@ export INVESTMENT_DIR=$HOME/Investment
 export GOLD_DIR=$HOME/Gold_Agent
 export DISCORD_DIR=$HOME/MoDMoS_Bot_Discord
 export TRIPPLANNER_DIR=$HOME/TripPlanner
-export CAR2U_DIR=/root/Car2U_Service
 export PM2_DISCORD_APP=modmos-discord-bot
 export PM2_TRIP_APP=tripplanner-api
-export PM2_CAR2U_API=car2u-api
-export PM2_CAR2U_CLIENT=car2u-client
 ```
 
 ## ไม่ต้องใส่รหัส sudo ทุกครั้ง

@@ -7,7 +7,6 @@
 #   ./deploy-all.sh gold
 #   ./deploy-all.sh discord
 #   ./deploy-all.sh tripplanner
-#   ./deploy-all.sh car2u
 #   ./deploy-all.sh portal gold
 
 set -euo pipefail
@@ -17,16 +16,12 @@ INVESTMENT_DIR="${INVESTMENT_DIR:-$HOME/Investment}"
 GOLD_DIR="${GOLD_DIR:-$HOME/Gold_Agent}"
 DISCORD_DIR="${DISCORD_DIR:-$HOME/MoDMoS_Bot_Discord}"
 TRIPPLANNER_DIR="${TRIPPLANNER_DIR:-$HOME/TripPlanner}"
-# Car2U อยู่ใต้ root บน VPS; Portal รันด้วย user deploy
-CAR2U_DIR="${CAR2U_DIR:-/root/Car2U_Service}"
 PORTAL_WWW="${PORTAL_WWW:-/var/www/portal}"
 GOLD_WWW="${GOLD_WWW:-/var/www/gold}"
 TRIP_WWW="${TRIP_WWW:-/var/www/trip}"
 PM2_APP="${PM2_APP:-gold-agent-api}"
 PM2_DISCORD_APP="${PM2_DISCORD_APP:-modmos-discord-bot}"
 PM2_TRIP_APP="${PM2_TRIP_APP:-tripplanner-api}"
-PM2_CAR2U_API="${PM2_CAR2U_API:-car2u-api}"
-PM2_CAR2U_CLIENT="${PM2_CAR2U_CLIENT:-car2u-client}"
 
 log() { printf '\n==> %s\n' "$*"; }
 
@@ -275,50 +270,6 @@ deploy_discord() {
   fi
 }
 
-resolve_car2u_dir() {
-  # deploy user มักอ่าน /root ไม่ได้ — ใช้ sudo -n test
-  if sudo -n test -d "$CAR2U_DIR/.git" 2>/dev/null || [[ -d "$CAR2U_DIR/.git" ]]; then
-    return
-  fi
-  local alt
-  for alt in /root/Car2U_Service "$HOME/Car2U_Service" "$HOME/Car2U"; do
-    if sudo -n test -d "$alt/.git" 2>/dev/null || [[ -d "$alt/.git" ]]; then
-      CAR2U_DIR="$alt"
-      return
-    fi
-  done
-  echo "Car2U dir not found (set CAR2U_DIR). Default: /root/Car2U_Service" >&2
-  exit 1
-}
-
-# Car2U อยู่ใต้ /root แต่ deploy-modmos รันด้วย user deploy → ใช้ sudo -n
-car2u_as_root() {
-  run_as_root bash -lc "$*"
-}
-
-deploy_car2u() {
-  resolve_car2u_dir
-  log "Car2U dir: $CAR2U_DIR (Portal user=$USER → deploy via sudo root)"
-
-  local script="$CAR2U_DIR/scripts/deploy-vps.sh"
-  if sudo -n test -f "$script" 2>/dev/null || [[ -f "$script" ]]; then
-    log "Deploy Car2U via scripts/deploy-vps.sh"
-    run_as_root bash "$script"
-    return
-  fi
-
-  log "git pull + npm install/build + pm2 restart"
-  car2u_as_root "
-    set -euo pipefail
-    cd $(printf '%q' "$CAR2U_DIR")
-    git pull --ff-only
-    (cd server && npm install --omit=dev)
-    (cd client && npm install && npm run build)
-    pm2 restart $(printf '%q' "$PM2_CAR2U_API") $(printf '%q' "$PM2_CAR2U_CLIENT")
-    pm2 status
-  "
-}
-
 reload_nginx() {
   if [[ -f /etc/nginx/sites-enabled/portal ]] || [[ -f /etc/nginx/sites-available/portal ]]; then
     log "Reload Nginx"
@@ -347,10 +298,9 @@ for target in "${TARGETS[@]}"; do
     gold) deploy_gold; NEED_NGINX=1 ;;
     discord|bot|discord-bot) deploy_discord ;;
     tripplanner|trip) deploy_tripplanner; NEED_NGINX=1 ;;
-    car2u|car2u-service) deploy_car2u ;;
     nginx) reload_nginx ;;
     *)
-      echo "Unknown target: $target (use portal | investment | gold | discord | tripplanner | car2u | nginx | all)" >&2
+      echo "Unknown target: $target (use portal | investment | gold | discord | tripplanner | nginx | all)" >&2
       exit 1
       ;;
   esac
