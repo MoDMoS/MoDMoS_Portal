@@ -100,7 +100,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 ## 3b) Gold_agent_v2
 
 **ทำอะไร:** โปรเจกต์แยกที่คัดลอก Gold_agent แล้วเพิ่ม pipeline, strategy registry, risk validator, MCP read/exec, journal และ AI advisor  
-ไม่ใช้พอร์ตหรือฐานข้อมูลของ Gold_agent และยังไม่ผูก nginx
+ไม่ใช้พอร์ตหรือฐานข้อมูลของ Gold_agent และเสิร์ฟผ่าน nginx ที่ `/gold-v2/`
 
 **VPS:** UI `/gold-v2/` · API `/gold-v2-api/` → `:3004` · Postgres `:5437` · Redis `:6380`  
 **Local:** API `:3010` · Web `:5175` · MCP `:3112` · Postgres `:5435` · Redis `:6380`  

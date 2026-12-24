@@ -178,8 +178,10 @@ deploy_gold_v2() {
         echo "Missing $GOLD_V2_DIR/api/docker/.env (copy from .env.example)" >&2
         exit 1
       fi
-      docker compose -f docker-compose.vps.yml up -d
-      docker compose -f docker-compose.vps.yml ps
+      # Project name must stay gold_agent_v2. The compose folder is named docker,
+      # the same as Gold Agent, and the default project name would recreate Gold containers.
+      docker compose -p gold_agent_v2 -f docker-compose.vps.yml up -d
+      docker compose -p gold_agent_v2 -f docker-compose.vps.yml ps
     )
     ensure_docker_network
   fi
@@ -191,6 +193,15 @@ deploy_gold_v2() {
     cd "$GOLD_V2_DIR/api"
     npm ci
     npx prisma generate
+    # Gold migrations assume the base tables already exist. A fresh v2 database needs db push first.
+    candle_table="$(docker exec gold_agent_v2_postgres psql -U gold_v2 -d gold_agent_v2 -tAc "SELECT to_regclass('public.\"MarketCandle\"')" || true)"
+    if [[ -z "${candle_table// }" ]]; then
+      echo "Fresh Gold v2 database: prisma db push, then mark existing migrations applied"
+      npx prisma db push
+      for migration_dir in prisma/migrations/*/; do
+        npx prisma migrate resolve --applied "$(basename "$migration_dir")"
+      done
+    fi
     npx prisma migrate deploy
     npm run build
     if [[ ! -f dist/main.js ]]; then

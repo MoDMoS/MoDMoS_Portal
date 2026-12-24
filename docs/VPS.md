@@ -71,6 +71,11 @@ INVESTMENT_DATABASE_URL=postgresql://investment:investment@investment_postgres:5
 DISCORD_DATABASE_URL=postgresql://discord:discord@discord_postgres:5432/modmos_discord?schema=public
 ```
 
+Gold v2 ใช้ Compose project `gold_agent_v2` และไฟล์ `api/docker/docker-compose.vps.yml`  
+ห้ามรัน compose จากโฟลเดอร์ `api/docker` โดยไม่ใส่ `-p gold_agent_v2` เพราะชื่อโฟลเดอร์ `docker` ซ้ำกับ Gold Agent แล้วจะไปสร้าง container ของ Gold ใหม่
+
+ฐานข้อมูล v2 ที่ยังว่าง: migration ชุดแรกสมมติว่ามีตารางอยู่แล้ว สคริปต์ deploy จะ `prisma db push` แล้วค่อย mark migration ว่าใช้แล้ว
+
 `deploy-modmos` จะสร้าง network ให้อัตโนมัติ
 
 ## SSO
