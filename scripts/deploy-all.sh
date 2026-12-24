@@ -14,12 +14,15 @@ set -euo pipefail
 PORTAL_DIR="${PORTAL_DIR:-$HOME/MoDMoS_Portal}"
 INVESTMENT_DIR="${INVESTMENT_DIR:-$HOME/Investment}"
 GOLD_DIR="${GOLD_DIR:-$HOME/Gold_Agent}"
+GOLD_V2_DIR="${GOLD_V2_DIR:-$HOME/Gold_agent_v2}"
 DISCORD_DIR="${DISCORD_DIR:-$HOME/MoDMoS_Bot_Discord}"
 TRIPPLANNER_DIR="${TRIPPLANNER_DIR:-$HOME/TripPlanner}"
 PORTAL_WWW="${PORTAL_WWW:-/var/www/portal}"
 GOLD_WWW="${GOLD_WWW:-/var/www/gold}"
+GOLD_V2_WWW="${GOLD_V2_WWW:-/var/www/gold-v2}"
 TRIP_WWW="${TRIP_WWW:-/var/www/trip}"
 PM2_APP="${PM2_APP:-gold-agent-api}"
+PM2_GOLD_V2_APP="${PM2_GOLD_V2_APP:-gold-agent-v2-api}"
 PM2_DISCORD_APP="${PM2_DISCORD_APP:-modmos-discord-bot}"
 PM2_TRIP_APP="${PM2_TRIP_APP:-tripplanner-api}"
 
@@ -156,6 +159,65 @@ deploy_gold() {
   publish_www "$GOLD_DIR/web/dist/" "$GOLD_WWW"
 }
 
+deploy_gold_v2() {
+  if [[ ! -d "$GOLD_V2_DIR/.git" ]]; then
+    echo "Gold_agent_v2 dir not found (set GOLD_V2_DIR). Tried $GOLD_V2_DIR" >&2
+    exit 1
+  fi
+  pull "$GOLD_V2_DIR"
+  if [[ ! -f "$GOLD_V2_DIR/api/.env" ]]; then
+    echo "Missing $GOLD_V2_DIR/api/.env (copy from .env.example, PORT=3004, DATABASE_URL on 5437)" >&2
+    exit 1
+  fi
+  if [[ -f "$GOLD_V2_DIR/api/docker/docker-compose.yml" ]]; then
+    log "Start Gold v2 Postgres/Redis (docker)"
+    ensure_docker_network
+    (
+      cd "$GOLD_V2_DIR/api/docker"
+      if [[ ! -f .env ]]; then
+        echo "Missing $GOLD_V2_DIR/api/docker/.env (copy from .env.example)" >&2
+        exit 1
+      fi
+      docker compose -f docker-compose.vps.yml up -d
+      docker compose -f docker-compose.vps.yml ps
+    )
+    ensure_docker_network
+  fi
+  log "Build Gold v2 API + restart PM2"
+  if pm2 describe "$PM2_GOLD_V2_APP" >/dev/null 2>&1; then
+    pm2 stop "$PM2_GOLD_V2_APP" >/dev/null 2>&1 || true
+  fi
+  (
+    cd "$GOLD_V2_DIR/api"
+    npm ci
+    npx prisma generate
+    npx prisma migrate deploy
+    npm run build
+    if [[ ! -f dist/main.js ]]; then
+      echo "ERROR: $GOLD_V2_DIR/api/dist/main.js missing after nest build" >&2
+      ls -la dist 2>&1 || true
+      exit 1
+    fi
+  )
+  if pm2 describe "$PM2_GOLD_V2_APP" >/dev/null 2>&1; then
+    pm2 restart "$PM2_GOLD_V2_APP" --update-env
+  else
+    (
+      cd "$GOLD_V2_DIR/api"
+      pm2 start dist/main.js --name "$PM2_GOLD_V2_APP"
+      pm2 save
+    )
+  fi
+
+  log "Build Gold v2 web → $GOLD_V2_WWW"
+  (
+    cd "$GOLD_V2_DIR/web"
+    npm ci
+    VITE_BASE=/gold-v2/ VITE_API_URL=/gold-v2-api npm run build
+  )
+  publish_www "$GOLD_V2_DIR/web/dist/" "$GOLD_V2_WWW"
+}
+
 deploy_tripplanner() {
   pull "$TRIPPLANNER_DIR"
   log "Build TripPlanner API + restart PM2"
@@ -285,7 +347,7 @@ reload_nginx() {
 TARGETS=()
 NEED_NGINX=0
 if [[ $# -eq 0 ]] || [[ "${1:-}" == "all" ]]; then
-  TARGETS=(portal investment gold discord tripplanner)
+  TARGETS=(portal investment gold gold-v2 discord tripplanner)
   NEED_NGINX=1
 else
   TARGETS=("$@")
@@ -296,11 +358,12 @@ for target in "${TARGETS[@]}"; do
     portal) deploy_portal; NEED_NGINX=1 ;;
     investment|inv) deploy_investment; NEED_NGINX=1 ;;
     gold) deploy_gold; NEED_NGINX=1 ;;
+    gold-v2|goldv2) deploy_gold_v2; NEED_NGINX=1 ;;
     discord|bot|discord-bot) deploy_discord ;;
     tripplanner|trip) deploy_tripplanner; NEED_NGINX=1 ;;
     nginx) reload_nginx ;;
     *)
-      echo "Unknown target: $target (use portal | investment | gold | discord | tripplanner | nginx | all)" >&2
+      echo "Unknown target: $target (use portal | investment | gold | gold-v2 | discord | tripplanner | nginx | all)" >&2
       exit 1
       ;;
   esac

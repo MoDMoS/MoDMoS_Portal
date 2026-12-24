@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 const DB_SOURCES = [
   { id: 'portal', name: 'Portal Auth', envKey: 'DATABASE_URL' },
   { id: 'gold', name: 'Gold Agent', envKey: 'GOLD_DATABASE_URL' },
+  { id: 'gold-v2', name: 'Gold Agent v2', envKey: 'GOLD_V2_DATABASE_URL' },
   { id: 'investment', name: 'Investment', envKey: 'INVESTMENT_DATABASE_URL' },
   { id: 'discord', name: 'Discord Bot', envKey: 'DISCORD_DATABASE_URL' },
 ] as const;
@@ -21,6 +22,7 @@ export type DatabaseId = (typeof DB_SOURCES)[number]['id'];
 const DOCKER_DB_HOSTS: Partial<Record<DatabaseId, string>> = {
   portal: 'portal_postgres',
   gold: 'gold_agent_postgres',
+  'gold-v2': 'gold_agent_v2_postgres',
   investment: 'investment_postgres',
   discord: 'discord_postgres',
 };

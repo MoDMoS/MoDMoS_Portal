@@ -14,6 +14,7 @@ CONTAINERS=(
   portal_postgres
   portal_api
   gold_agent_postgres
+  gold_agent_v2_postgres
   investment_postgres
 )
 

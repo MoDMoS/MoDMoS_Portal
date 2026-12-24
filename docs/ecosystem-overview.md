@@ -1,8 +1,8 @@
 # MoDMoS Ecosystem — สรุปโครงสร้างทุก Repo
 
-อัปเดต: 2026-12-09
+อัปเดต: 2026-12-24
 
-เอกสารนี้เป็น **แผนที่ระบบรวม** ของโปรเจกต์ MoDMoS ทั้ง 4 repo  
+เอกสารนี้เป็น **แผนที่ระบบรวม** ของโปรเจกต์ MoDMoS  
 รายละเอียดเชิงลึกอยู่ที่ docs ในแต่ละ repo (ดูลิงก์ท้ายเอกสาร)
 
 ---
@@ -15,6 +15,7 @@ Browser
        ├─ /                 → Portal SPA + Auth API :3001
        ├─ /Investment/ + /api/ (ledger) → Investment :8080
        ├─ /gold/ + /market|…|settings|analyst|mcp → Gold :3002
+       ├─ /gold-v2/ + /gold-v2-api/ → Gold Agent v2 :3004
        └─ /discord-api/     → Discord bot Express :3000
 
 SSO: cookie access_token ← ออกโดย Portal Auth เท่านั้น
@@ -27,6 +28,7 @@ SSO: cookie access_token ← ออกโดย Portal Auth เท่านั�
 | [MoDMoS_Portal](../README.md) | Hub: หน้าแรก, Login/SSO, Admin RBAC, launcher | UI `:80` · API `:3001` · PG `:5433` |
 | [Investment](../../Investment/README.md) | สมุดบัญชีลงทุน (FX / หุ้น / ปันผล / corporate action / snapshot / ภาษี) | Docker `:8080` · PG `:5434` |
 | [Gold_agent](../../Gold_agent/docs/README.md) | เอเจนต์เทรดทอง XAUUSD (Capital + strategy/risk) | API `:3002` · PG `:5432` · UI `/gold/` |
+| [Gold_agent_v2](../../Gold_agent_v2/docs/README.md) | สำเนาแยกสำหรับ Skills + MCP | VPS API `:3004` · PG `:5437` · UI `/gold-v2/` |
 | [MoDMoS_Bot_Discord](../../MoDMoS_Bot_Discord/docs/system-overview.md) | บอทกิลด์ Discord + status บน Portal | Express `:3000` · PG `:5436` |
 
 สิทธิ์ SSO ที่ใช้ร่วมกัน: `service:investment` · `service:gold-agent` · `service:discord` · `admin:access`  
@@ -95,6 +97,19 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 ---
 
+## 3b) Gold_agent_v2
+
+**ทำอะไร:** โปรเจกต์แยกที่คัดลอก Gold_agent แล้วเพิ่ม pipeline, strategy registry, risk validator, MCP read/exec, journal และ AI advisor  
+ไม่ใช้พอร์ตหรือฐานข้อมูลของ Gold_agent และยังไม่ผูก nginx
+
+**VPS:** UI `/gold-v2/` · API `/gold-v2-api/` → `:3004` · Postgres `:5437` · Redis `:6380`  
+**Local:** API `:3010` · Web `:5175` · MCP `:3112` · Postgres `:5435` · Redis `:6380`  
+ใช้สิทธิ์ `service:gold-agent` ชุดเดียวกับ Gold Agent และ `AUTH_SECRET` ชุดเดียวกับ Portal
+
+**Docs:** [docs/README.md](../../Gold_agent_v2/docs/README.md) · [ARCHITECTURE.md](../../Gold_agent_v2/docs/ARCHITECTURE.md)
+
+---
+
 ## 4) MoDMoS_Bot_Discord
 
 **ทำอะไร:** บอท Discord — whitelist IGN, ยศ Class, nickname, Approve/Reject · Portal ดู health/status/logs · จัดการประกาศตามเวลา (Announcements) · รายชื่อสมาชิก (Roster)
@@ -122,7 +137,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 | Investment → Yahoo / SEC | quotes / NAV |
 | Discord → Discord Gateway + Local Postgres | รันบอท |
 
-Deploy รวม: `MoDMoS_Portal/scripts/deploy-all.sh` (`portal` \| `investment` \| `gold` \| `discord` \| `tripplanner`)
+Deploy รวม: `MoDMoS_Portal/scripts/deploy-all.sh` (`portal` \| `investment` \| `gold` \| `gold-v2` \| `discord` \| `tripplanner`)
 
 ---
 
