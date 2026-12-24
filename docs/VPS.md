@@ -16,15 +16,12 @@ Portal API (Postgres) ออก JWT — Investment และ Gold แค่ veri
 | `/api/` (ledger) | Investment API ผ่าน Docker `:8080` |
 | `/gold/` | Gold Agent static |
 | `/market` … `/settings` `/analyst` `/mcp` | Gold API `127.0.0.1:3002` |
-| `/gold-v2/` | Gold Agent v2 static |
-| `/gold-v2-api/` | Gold Agent v2 API `127.0.0.1:3004` |
 | `/discord` | Portal UI — สถานะ Discord Bot |
 | `/discord-api/` | Discord bot Express `127.0.0.1:3000` |
 | Postgres Portal Auth | `127.0.0.1:5433` |
 | Postgres Gold | `127.0.0.1:5432` |
 | Postgres Investment | `127.0.0.1:5434` |
 | Postgres Discord | `127.0.0.1:5436` |
-| Postgres Gold v2 | `127.0.0.1:5437` |
 
 ### พอร์ตบน VPS (อย่าให้ชน)
 
@@ -34,10 +31,7 @@ Portal API (Postgres) ออก JWT — Investment และ Gold แค่ veri
 | `3001` | Portal Auth API |
 | `3002` | Gold Agent API |
 | `3003` | TripPlanner API |
-| `3004` | Gold Agent v2 API |
 | `5432` | Gold Postgres (docker) |
-| `5437` | Gold Agent v2 Postgres (docker) |
-| `6380` | Gold Agent v2 Redis (docker) |
 | `5433` | Portal Auth Postgres (docker) |
 | `5434` | Investment Postgres (docker) |
 | `5436` | Discord Postgres (docker) |
@@ -51,7 +45,6 @@ Postgres ทุกตัว + Portal API อยู่บน network **`modmos-db
 |-----------|---------------------|
 | Portal Postgres | `portal_postgres:5432` |
 | Gold Postgres | `gold_agent_postgres:5432` |
-| Gold v2 Postgres | `gold_agent_v2_postgres:5432` |
 | Investment Postgres | `investment_postgres:5432` |
 | Discord Postgres | `discord_postgres:5432` |
 
@@ -66,15 +59,9 @@ Postgres ทุกตัว + Portal API อยู่บน network **`modmos-db
 
 ```env
 GOLD_DATABASE_URL=postgresql://goldagent:PASSWORD@gold_agent_postgres:5432/gold_agent?schema=public
-GOLD_V2_DATABASE_URL=postgresql://gold_v2:PASSWORD@gold_agent_v2_postgres:5432/gold_agent_v2?schema=public
 INVESTMENT_DATABASE_URL=postgresql://investment:investment@investment_postgres:5432/investment?schema=public
 DISCORD_DATABASE_URL=postgresql://discord:discord@discord_postgres:5432/modmos_discord?schema=public
 ```
-
-Gold v2 ใช้ Compose project `gold_agent_v2` และไฟล์ `api/docker/docker-compose.vps.yml`  
-ห้ามรัน compose จากโฟลเดอร์ `api/docker` โดยไม่ใส่ `-p gold_agent_v2` เพราะชื่อโฟลเดอร์ `docker` ซ้ำกับ Gold Agent แล้วจะไปสร้าง container ของ Gold ใหม่
-
-ฐานข้อมูล v2 ที่ยังว่าง: migration ชุดแรกสมมติว่ามีตารางอยู่แล้ว สคริปต์ deploy จะ `prisma db push` แล้วค่อย mark migration ว่าใช้แล้ว
 
 `deploy-modmos` จะสร้าง network ให้อัตโนมัติ
 
@@ -152,7 +139,6 @@ deploy-modmos                 # pull + build Portal UI/API + Investment + Gold +
 deploy-modmos portal          # Portal UI + Auth API
 deploy-modmos investment      # เฉพาะ Investment (docker)
 deploy-modmos gold            # เฉพาะ Gold
-deploy-modmos gold-v2         # Gold Agent v2 ที่ `/gold-v2/` และ API `:3004`
 deploy-modmos discord         # เฉพาะ Discord bot (git pull + slash commands + pm2 restart)
 deploy-modmos tripplanner     # TripPlanner API (pm2) + static `/trip/`
 ```
@@ -164,7 +150,6 @@ deploy-modmos tripplanner     # TripPlanner API (pm2) + static `/trip/`
 export PORTAL_DIR=$HOME/MoDMoS_Portal
 export INVESTMENT_DIR=$HOME/Investment
 export GOLD_DIR=$HOME/Gold_Agent
-export GOLD_V2_DIR=$HOME/Gold_agent_v2
 export DISCORD_DIR=$HOME/MoDMoS_Bot_Discord
 export TRIPPLANNER_DIR=$HOME/TripPlanner
 export PM2_DISCORD_APP=modmos-discord-bot
@@ -180,8 +165,8 @@ export PM2_TRIP_APP=tripplanner-api
 หลังนี้ `rsync` ไม่ต้องใช้ sudo:
 
 ```bash
-sudo mkdir -p /var/www/portal /var/www/gold /var/www/gold-v2 /var/www/trip
-sudo chown -R deploy:deploy /var/www/portal /var/www/gold /var/www/gold-v2 /var/www/trip
+sudo mkdir -p /var/www/portal /var/www/gold /var/www/trip
+sudo chown -R deploy:deploy /var/www/portal /var/www/gold /var/www/trip
 ```
 
 ### 2) ตั้ง sudoers สำหรับ nginx reload

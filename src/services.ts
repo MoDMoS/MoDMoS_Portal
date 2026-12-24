@@ -16,7 +16,6 @@ function url(value: string | undefined): string | undefined {
 
 const investmentUrl = url(import.meta.env.VITE_INVESTMENT_URL) ?? '/Investment/';
 const goldAgentUrl = url(import.meta.env.VITE_GOLD_AGENT_URL) ?? '/gold/';
-const goldAgentV2Url = url(import.meta.env.VITE_GOLD_AGENT_V2_URL) ?? '/gold-v2/';
 const tripPlannerUrl = url(import.meta.env.VITE_TRIP_PLANNER_URL) ?? '/trip/';
 
 export const services: Service[] = [
@@ -42,14 +41,6 @@ export const services: Service[] = [
     name: 'Gold Agent',
     description: 'ราคาทองคำ สัญญาณเทรด และกราฟแท่งเทียน',
     href: goldAgentUrl,
-    available: true,
-    permission: 'service:gold-agent',
-  },
-  {
-    id: 'gold-agent-v2',
-    name: 'Gold Agent v2',
-    description: 'ชุดทดลอง Skills, MCP และอนุมัติออเดอร์ แยกจาก Gold Agent',
-    href: goldAgentV2Url,
     available: true,
     permission: 'service:gold-agent',
   },
