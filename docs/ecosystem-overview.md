@@ -1,6 +1,6 @@
 # MoDMoS Ecosystem — สรุปโครงสร้างทุก Repo
 
-อัปเดต: 2026-12-24
+อัปเดต: 2026-12-30
 
 เอกสารนี้เป็น **แผนที่ระบบรวม** ของโปรเจกต์ MoDMoS  
 รายละเอียดเชิงลึกอยู่ที่ docs ในแต่ละ repo (ดูลิงก์ท้ายเอกสาร)
@@ -42,7 +42,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 | ชั้น | Stack |
 |------|--------|
-| UI | Vite, React, React Router (`src/`) |
+| UI | Vite, React, React Router (`src/`) · จอแคบกว่า 768px ใช้เมนูแฮมเบอร์เกอร์และลิ้นชัก sidebar |
 | API | NestJS (`api/`) — auth, admin, rbac, db-viewer (browse + SQL execute + SqlQueryLog audit) |
 | DB | PostgreSQL (Prisma) |
 
@@ -60,7 +60,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 | ชั้น | Stack |
 |------|--------|
-| UI | Vite, React, Tailwind (`frontend/`) |
+| UI | Vite, React, Tailwind (`frontend/`) · จอแคบกว่า 768px ซ่อน sidebar เป็นลิ้นชัก เปิดจากปุ่มเมนูบนแถบบน |
 | API | NestJS + Prisma + Schedule (`backend/`) |
 | DB | PostgreSQL |
 
@@ -76,22 +76,22 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 
 ## 3) Gold_agent
 
-**ทำอะไร:** pipeline เทรดทอง **Analyst-only** — Capital → เทียน → SMC analyst → risk ต่อ user → paper หรือ Capital demo · Simulator · หน้า Trade/Simulator/สรุปรายวัน/Summary/Settings (STRATEGY/Backtest ลบแล้ว)
+**ทำอะไร:** pipeline เทรดทอง **Analyst-only** — Capital → เทียน → SMC analyst → risk ต่อ user → paper หรือ Capital demo · Simulator ใช้ snapshot แท่งของ Live เมื่อมี · หน้า Trade/Simulator/สรุปรายวัน/Summary/Settings (STRATEGY/Backtest ลบแล้ว)
 
 | ชั้น | Stack |
 |------|--------|
-| UI | Vite, React, lightweight-charts (`web/`) |
+| UI | Vite, React, lightweight-charts (`web/`) · จอแคบกว่า 768px ซ่อน sidebar เป็นลิ้นชัก เปิดจากปุ่มเมนูบนแถบบน |
 | API | NestJS + Schedule + Prisma (`api/`) |
 | DB | PostgreSQL |
 
 **โมดูลหลัก:** `market` · `indicator` · `analyst` · `risk` · `execution` · `simulator` · `portfolio` · `settings`
 
-**โมเดลหลัก:** `MarketCandle` · `AnalystDecision` · `TradePosition` · `BrokerAccount` · `UserSetting` · `AppSetting`
+**โมเดลหลัก:** `MarketCandle` · `CandleRevision` · `BidAskCandle` · `QuoteSample` · `AnalystDecision` · `TradePosition` · `BrokerAccount` · `UserSetting` · `AppSetting`
 
 **SSO:** JwtCookieGuard ทั้งระบบ + `service:gold-agent`  
 **Capital:** credentials ต่อ user ใน Settings (รหัสผ่านเข้ารหัส) · live host ยังบล็อกใน UI
 
-**Docs ใน repo:** [docs/README.md](../../Gold_agent/docs/README.md) · [ARCHITECTURE.md](../../Gold_agent/docs/ARCHITECTURE.md) · [SYSTEM_FLOW.md](../../Gold_agent/docs/SYSTEM_FLOW.md) · [USER_GUIDE.md](../../Gold_agent/docs/USER_GUIDE.md) · `docs/superpowers/specs/`
+**Docs ใน repo:** [docs/README.md](../../Gold_agent/docs/README.md) · [ARCHITECTURE.md](../../Gold_agent/docs/ARCHITECTURE.md) · [SYSTEM_FLOW.md](../../Gold_agent/docs/SYSTEM_FLOW.md) · [USER_GUIDE.md](../../Gold_agent/docs/USER_GUIDE.md) · [VPS_SETUP.md](../../Gold_agent/docs/VPS_SETUP.md)
 
 ---
 
@@ -106,7 +106,7 @@ Docker network ร่วม: `modmos-db` (ดู [VPS.md](./VPS.md))
 | DB | PostgreSQL (`discord_postgres:5432` / host `:5436`) |
 
 **SSO:** Express ตรวจ cookie · `/status` และ `/logs` ต้องการ `service:discord` หรือ `admin:access`  
-**Portal UI:** `/discord` → sidebar (`/announcements` สร้าง/แก้ไข · `/roster` · `/logs`)
+**Portal UI:** `/discord` → sidebar (`/announcements` สร้าง/แก้ไข · `/roster` · `/logs`) · จอมือถือเปิดเมนูจากปุ่มบนแถบบน
 
 **Docs ใน repo:** [system-overview.md](../../MoDMoS_Bot_Discord/docs/system-overview.md) · [change-name-class.md](../../MoDMoS_Bot_Discord/docs/change-name-class.md)
 

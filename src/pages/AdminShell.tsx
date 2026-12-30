@@ -1,12 +1,9 @@
-import {
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { type ReactNode } from 'react';
 import { Navigate, NavLink } from 'react-router-dom';
 import { hasPermission, portalLoginPath } from '../api';
 import { useAuth } from '../auth';
 import { PortalTopBar } from '../PortalTopBar';
+import { useMobileNav } from '../useMobileNav';
 
 export type AdminSection = 'users' | 'roles' | 'databases';
 
@@ -17,16 +14,6 @@ const NAV: Array<{ id: AdminSection; label: string; to: string; icon: ReactNode 
   { id: 'roles', label: 'Roles', to: '/admin/roles', icon: <RolesIcon /> },
   { id: 'databases', label: 'Databases', to: '/admin/databases', icon: <DatabaseIcon /> },
 ];
-
-function readOpen() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return true;
-    return raw === '1';
-  } catch {
-    return true;
-  }
-}
 
 const linkClass = (open: boolean) =>
   ({ isActive }: { isActive: boolean }) =>
@@ -62,30 +49,35 @@ export function AdminShell({
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(readOpen);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  }, [open]);
+  const { isMobile, labelsOpen, drawerOpen, toggleNav, closeDrawer } =
+    useMobileNav(STORAGE_KEY);
+  const open = labelsOpen;
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout${isMobile ? ' app-layout--mobile' : ''}`}>
+      {isMobile && drawerOpen ? (
+        <button
+          type="button"
+          className="app-nav-backdrop"
+          aria-label="ปิดเมนู"
+          onClick={closeDrawer}
+        />
+      ) : null}
       <aside
-        className={`app-sidebar ${open ? 'app-sidebar--open' : 'app-sidebar--collapsed'}`}
+        className={`app-sidebar ${open ? 'app-sidebar--open' : 'app-sidebar--collapsed'}${
+          drawerOpen ? ' app-sidebar--drawer-open' : ''
+        }`}
         aria-label="Admin navigation"
+        aria-hidden={isMobile && !drawerOpen}
       >
         <div className="app-sidebar__head">
           {open ? <p className="app-sidebar__label">เมนู</p> : null}
           <button
             type="button"
             className="topbar-icon-btn"
-            aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-            title={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-            onClick={() => setOpen((prev) => !prev)}
+            aria-label={isMobile ? (drawerOpen ? 'ปิดเมนู' : 'เปิดเมนู') : open ? 'ปิดเมนู' : 'เปิดเมนู'}
+            title={isMobile ? (drawerOpen ? 'ปิดเมนู' : 'เปิดเมนู') : open ? 'ปิดเมนู' : 'เปิดเมนู'}
+            onClick={toggleNav}
           >
             {open ? <CollapseIcon /> : <MenuIcon />}
           </button>
@@ -99,6 +91,7 @@ export function AdminShell({
               end={item.id === 'users'}
               className={linkClass(open)}
               title={item.label}
+              onClick={closeDrawer}
             >
               <span className="app-sidebar__icon">{item.icon}</span>
               {open ? <span className="app-sidebar__text">{item.label}</span> : null}
@@ -109,7 +102,7 @@ export function AdminShell({
       </aside>
 
       <div className="app-main">
-        <PortalTopBar title="MoDMoS" subtitle="Admin" />
+        <PortalTopBar title="MoDMoS" subtitle="Admin" onNavToggle={isMobile ? toggleNav : undefined} />
         <main className="app-main__body">
           <div className="app-page">
             <div className="app-page__head">

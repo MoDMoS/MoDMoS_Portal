@@ -1,6 +1,6 @@
 # นโยบายอัปเดตเอกสาร (Keep Docs Updated)
 
-อัปเดต: 2026-08-24
+อัปเดต: 2026-12-30
 
 เอกสารนี้เป็น **กฎสำหรับมนุษย์และเอเจนต์** — เมื่อมีการแก้ไขโค้ดที่กระทบระบบ ต้องอัปเดต docs ใน PR/commit เดียวกัน
 
@@ -38,10 +38,10 @@
 | Deploy / พอร์ต / SSO บน VPS | `MoDMoS_Portal/docs/VPS.md` |
 | Portal | `MoDMoS_Portal/README.md` |
 | Investment | `Investment/docs/ARCHITECTURE.md`, `Investment/README.md`, `Investment/docs/vps-setup.md` |
-| Gold Agent | `Gold_agent/docs/ARCHITECTURE.md`, `SYSTEM_FLOW.md`, `USER_GUIDE.md`, `docs/superpowers/specs/*` |
+| Gold Agent | `Gold_agent/docs/ARCHITECTURE.md`, `SYSTEM_FLOW.md`, `USER_GUIDE.md`, `VPS_SETUP.md` |
 | Discord Bot | `MoDMoS_Bot_Discord/docs/system-overview.md` |
 
-ฟีเจอร์ใหญ่ของ Gold ที่ออกแบบก่อนลงมือ: เขียน/อัปเดต spec ใน `Gold_agent/docs/superpowers/specs/` ตาม workflow ของโปรเจกต์
+ฟีเจอร์ใหญ่ของ Gold ให้เขียนพฤติกรรมปัจจุบันลง `ARCHITECTURE.md`, `SYSTEM_FLOW.md` และ `USER_GUIDE.md` โดยตรง ไม่เก็บสเปกแยกใน `docs/superpowers/`
 
 ---
 

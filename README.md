@@ -35,6 +35,8 @@ npm run dev
 เปิด http://localhost:5174  
 Vite proxy: `/api/auth` + `/api/admin` → `:3001`, `/api/*` อื่น → Investment `:3000`
 
+บนจอแคบกว่า 768px หน้า Admin และ Discord ซ่อน sidebar เป็นลิ้นชัก เปิดจากปุ่มเมนูบนแถบบน หน้า Home / Login / Profile จัดเรียงแนวตั้งตามความกว้างจอ
+
 ## Env (UI)
 
 | ตัวแปร | ความหมาย |

@@ -205,11 +205,30 @@ a {
   }
 }
 
+.topbar-nav-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.45rem;
+  cursor: pointer;
+}
+
+.topbar-nav-btn:hover {
+  color: var(--text);
+  background: rgba(232, 242, 236, 0.06);
+}
+
 .topbar-brand {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
+  margin-right: auto;
   text-decoration: none;
   color: inherit;
 }
@@ -836,6 +855,9 @@ a {
 
 .app-page__actions {
   flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .profile-main {
@@ -1891,6 +1913,97 @@ a {
   }
   to {
     transform: translate3d(2%, 3%, 0) scale(1.04);
+  }
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .topbar-nav-btn {
+    display: inline-flex;
+  }
+
+  .topbar-sub {
+    display: none;
+  }
+
+  .topbar-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-brand img {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .topbar-user {
+    gap: 0.35rem;
+  }
+
+  .app-layout--mobile {
+    display: block;
+  }
+
+  .app-layout--mobile .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(16.5rem, 88vw);
+    transform: translateX(-105%);
+    transition: transform 200ms ease;
+  }
+
+  .app-layout--mobile .app-sidebar--drawer-open {
+    transform: translateX(0);
+  }
+
+  .app-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    border: 0;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+  }
+
+  .app-page__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app-page__head h1 {
+    font-size: 1.25rem;
+  }
+
+  .hero {
+    padding: 2rem 1rem 2.5rem;
+  }
+
+  .profile-main {
+    width: min(52rem, calc(100% - 1.25rem));
+    padding: 1.25rem 0 2rem;
+  }
+
+  .discord-refresh {
+    margin-left: 0;
+  }
+
+  .topbar-user {
+    flex-shrink: 0;
+  }
+
+  .btn-ghost,
+  .btn-primary--sm {
+    padding-left: 0.55rem;
+    padding-right: 0.55rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
   }
 }
 

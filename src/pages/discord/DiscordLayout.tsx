@@ -8,6 +8,7 @@ import { Link, Navigate, NavLink, Outlet } from 'react-router-dom';
 import { hasPermission, portalLoginPath } from '../../api';
 import { useAuth } from '../../auth';
 import { PortalTopBar } from '../../PortalTopBar';
+import { useMobileNav } from '../../useMobileNav';
 import {
   fetchJson,
   formatUptime,
@@ -25,16 +26,6 @@ const NAV: NavItem[] = [
   { id: 'logs', label: 'ล็อก', to: '/discord/logs', icon: <LogsIcon /> },
 ];
 
-function readOpen() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw === null) return true;
-    return raw === '1';
-  } catch {
-    return true;
-  }
-}
-
 const linkClass = (open: boolean) =>
   ({ isActive }: { isActive: boolean }) =>
     [
@@ -49,19 +40,13 @@ export function DiscordLayout() {
   const { user, loading } = useAuth();
   const canView = hasPermission(user, 'service:discord') || hasPermission(user, 'admin:access');
 
-  const [open, setOpen] = useState(readOpen);
+  const { isMobile, labelsOpen, drawerOpen, toggleNav, closeDrawer } =
+    useMobileNav(STORAGE_KEY);
+  const open = labelsOpen;
   const [status, setStatus] = useState<DiscordStatus | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
-    } catch {
-      /* ignore */
-    }
-  }, [open]);
 
   const loadStatus = useCallback(async () => {
     setRefreshing(true);
@@ -103,19 +88,30 @@ export function DiscordLayout() {
   };
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout${isMobile ? ' app-layout--mobile' : ''}`}>
+      {isMobile && drawerOpen ? (
+        <button
+          type="button"
+          className="app-nav-backdrop"
+          aria-label="ปิดเมนู"
+          onClick={closeDrawer}
+        />
+      ) : null}
       <aside
-        className={`app-sidebar ${open ? 'app-sidebar--open' : 'app-sidebar--collapsed'}`}
+        className={`app-sidebar ${open ? 'app-sidebar--open' : 'app-sidebar--collapsed'}${
+          drawerOpen ? ' app-sidebar--drawer-open' : ''
+        }`}
         aria-label="Discord navigation"
+        aria-hidden={isMobile && !drawerOpen}
       >
         <div className="app-sidebar__head">
           {open ? <p className="app-sidebar__label">เมนู</p> : null}
           <button
             type="button"
             className="topbar-icon-btn"
-            aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-            title={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-            onClick={() => setOpen((prev) => !prev)}
+            aria-label={isMobile ? (drawerOpen ? 'ปิดเมนู' : 'เปิดเมนู') : open ? 'ปิดเมนู' : 'เปิดเมนู'}
+            title={isMobile ? (drawerOpen ? 'ปิดเมนู' : 'เปิดเมนู') : open ? 'ปิดเมนู' : 'เปิดเมนู'}
+            onClick={toggleNav}
           >
             {open ? <CollapseIcon /> : <MenuIcon />}
           </button>
@@ -129,6 +125,7 @@ export function DiscordLayout() {
               end={item.end}
               className={linkClass(open)}
               title={item.label}
+              onClick={closeDrawer}
             >
               <span className="app-sidebar__icon">{item.icon}</span>
               {open ? <span className="app-sidebar__text">{item.label}</span> : null}
@@ -139,7 +136,11 @@ export function DiscordLayout() {
       </aside>
 
       <div className="app-main">
-        <PortalTopBar title="MoDMoS" subtitle="Discord Bot" />
+        <PortalTopBar
+          title="MoDMoS"
+          subtitle="Discord Bot"
+          onNavToggle={isMobile ? toggleNav : undefined}
+        />
         <main className="app-main__body">
           <div className="app-page discord-page">
             <div className="app-page__head">

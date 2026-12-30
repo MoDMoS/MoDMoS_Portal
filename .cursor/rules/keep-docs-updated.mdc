@@ -17,7 +17,7 @@ alwaysApply: true
    - Discord: `MoDMoS_Bot_Discord/docs/system-overview.md`
 3. อัปเดตเฉพาะส่วนที่เปลี่ยน + แก้วันที่ `อัปเดต: YYYY-MM-DD` ที่หัวไฟล์
 4. env ใหม่ → ใส่ใน `.env.example` (ห้าม commit secret)
-5. ฟีเจอร์ใหญ่ของ Gold → spec ใน `Gold_agent/docs/superpowers/specs/` ตาม workflow เดิม
+5. ฟีเจอร์ใหญ่ของ Gold → อัปเดต `Gold_agent/docs/ARCHITECTURE.md`, `SYSTEM_FLOW.md`, `USER_GUIDE.md` ให้ตรงพฤติกรรมปัจจุบัน
 6. งาน style-only / rename ภายในที่ไม่เปลี่ยนพฤติกรรม → ไม่บังคับแก้ docs
 
 อย่าจบงานโดยทิ้ง docs ให้ขัดกับโค้ดจริง

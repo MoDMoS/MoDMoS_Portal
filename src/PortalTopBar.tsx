@@ -6,9 +6,11 @@ import { useAuth } from './auth';
 export function PortalTopBar({
   title = 'MoDMoS',
   subtitle = 'Portal',
+  onNavToggle,
 }: {
   title?: string;
   subtitle?: string;
+  onNavToggle?: () => void;
 }) {
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -29,6 +31,24 @@ export function PortalTopBar({
   return (
     <header className="topbar">
       <div className="topbar-inner">
+        {onNavToggle ? (
+          <button
+            type="button"
+            className="topbar-nav-btn"
+            aria-label="เปิดเมนู"
+            onClick={onNavToggle}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
+        ) : null}
         <a className="topbar-brand" href="/">
           <img
             src={`${import.meta.env.BASE_URL}favicon.png`}
